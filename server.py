@@ -10,7 +10,7 @@ import logging
 
 # Initialize Flask app
 app = Flask(__name__, static_folder='.', static_url_path='')
-CORS(app)  # Allow all origins (you can restrict later)
+CORS(app)  # Allow all origins (can restrict later)
 
 # ----------------- MODEL LOADING -----------------
 MODEL_PATH = os.path.join(os.path.dirname(__file__), 'dermenaop_model.h5')
@@ -59,7 +59,7 @@ def detect_backbone_and_preprocess_fn(m) -> callable:
 
 preprocess_input_fn = detect_backbone_and_preprocess_fn(model)
 
-# Optional override
+# Optional override via environment variable
 BACKBONE_OVERRIDE = os.environ.get('BACKBONE_OVERRIDE', '').lower().strip()
 if BACKBONE_OVERRIDE in ('vgg19', 'vgg-19'):
     from tensorflow.keras.applications.vgg19 import preprocess_input as vgg19_pre
@@ -99,7 +99,11 @@ def preprocess_image(img_bytes: bytes) -> np.ndarray:
 # ----------------- ROUTES -----------------
 @app.route('/')
 def root():
-    return send_from_directory(app.static_folder, 'index.html')
+    """Serve a test HTML page if exists, else return text"""
+    index_file = os.path.join(app.static_folder, 'index.html')
+    if os.path.exists(index_file):
+        return send_from_directory(app.static_folder, 'index.html')
+    return "Backend is running!", 200
 
 @app.route('/api/predict', methods=['POST'])
 def predict():
